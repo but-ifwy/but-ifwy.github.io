@@ -179,6 +179,11 @@ body.sheet-open #fab,body.sheet-open #tabs{display:none}
 (() => {
 'use strict';
 
+/* ───────── Доступ ─────────
+   Впиши сюда Telegram ID тех, кому можно пользоваться приложением, например [123456789, 987654321].
+   Пустой список — приложение открывается у всех. Свой ID видно в «Настройки → Данные». */
+const ALLOWED_IDS = [];
+
 /* ───────── Telegram ───────── */
 const tg = (window.Telegram && window.Telegram.WebApp) || null;
 const inTg = !!(tg && tg.initData);
@@ -190,6 +195,13 @@ try {
     if (inTg && tg.isVersionAtLeast('7.7')) tg.disableVerticalSwipes();
   }
 } catch (e) {}
+const myId = inTg && tg.initDataUnsafe && tg.initDataUnsafe.user ? tg.initDataUnsafe.user.id : null;
+if (ALLOWED_IDS.length && !ALLOWED_IDS.map(String).includes(String(myId))) {
+  document.body.innerHTML = `<div class="wrap"><section class="card" style="margin-top:22vh;text-align:center;padding:28px 18px">
+    <div style="font-size:42px">🔒</div><div class="ctitle" style="font-size:19px;margin-top:8px">Доступ закрыт</div>
+    <div class="sub" style="margin-top:6px">${myId ? 'Это личное приложение. Твой Telegram ID: <b>' + myId + '</b>' : 'Открой приложение через бота в Telegram.'}</div></section></div>`;
+  return;
+}
 const canHomeScreen = !!(inTg && tg.isVersionAtLeast('8.0') && typeof tg.addToHomeScreen === 'function');
 const haptic = kind => { try { if (inTg && tg.isVersionAtLeast('6.1')) tg.HapticFeedback.notificationOccurred(kind || 'success'); } catch (e) {} };
 
@@ -562,6 +574,7 @@ function viewSet() {
   ${sec('e', 'Категории расходов')}${sec('i', 'Категории доходов')}${sec('s', '«Отправил»: кому и куда')}
   <section class="card"><div class="ctitle">Данные</div>
     <div class="note" id="sync-text" style="margin:6px 0 0">${SYNC_TEXT[S.sync]}</div>
+    ${myId ? `<div class="note" style="margin:6px 0 0">Твой Telegram ID: <b style="user-select:all;-webkit-user-select:all">${myId}</b>${ALLOWED_IDS.length ? ' · доступ только по списку' : ' · доступ открыт всем'}</div>` : ''}
     <button class="btn ghost" data-act="export-csv">Выгрузить все записи в CSV</button>
     <button class="btn ghost" data-act="export-json">Резервная копия (JSON)</button>
     <button class="btn ghost" data-act="import">Восстановить из копии</button></section>`;
